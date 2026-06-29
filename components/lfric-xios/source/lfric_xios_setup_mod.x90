@@ -894,6 +894,9 @@ contains
     type(domain_type) :: domain
     real(r_def), parameter :: vert_loc_tol = 1e-8_r_def
 
+    ! Planar domain size limit
+    real(dp_xios), parameter :: max_planar_coord = 7200000.0_dp_xios
+
     ! Factor to convert coords from radians to degrees if needed
     ! set as 1.0 for planar mesh
     real(kind=r_def) :: r2d
@@ -1006,6 +1009,16 @@ contains
     ! Apply scaling factor for XYZ coordinates
     if ( mesh%is_geometry_planar()        .and. &
          file_convention == file_convention_ugrid ) then
+
+      ! Guard against out-of-range coordinate values before scaling
+      if ( any(abs(lat_data)  > max_planar_coord)  .or. &
+          any(abs(lon_data)   > max_planar_coord)  .or. &
+          any(abs(lat_bounds) > max_planar_coord)  .or. &
+          any(abs(lon_bounds) > max_planar_coord) ) then
+        call log_event("Domain size exceeds limit for the planar domain (7200000 m) ", &
+                      log_level_error)
+
+      end if
       lat_data = lat_data * xyz_scaling_factor
       lon_data = lon_data * xyz_scaling_factor
       lat_bounds = lat_bounds * xyz_scaling_factor
